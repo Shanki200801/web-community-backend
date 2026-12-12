@@ -14,23 +14,29 @@ const communityRoutes = require("./routes/community");
 const memberRoutes = require("./routes/member");
 const cookieParser = require("cookie-parser");
 const ensureAuthenticated = require("./middleware/ensureAuthenticated");
+const helmet = require("helmet");
+const { rateLimit } = require("express-rate-limit");
+
+const COOKIE_SECRET = process.env.COOKIE_SECRET;
+if (!COOKIE_SECRET) {
+  console.error("COOKIE_SECRET is required (see .env.example)");
+  process.exit(1);
+}
 
 // Connecting to MongoDB
 const mongoose = require("mongoose");
 
 mongoose
-  .connect(
-    `mongodb+srv://${process.env.MONGO_USER}:${process.env.MONGO_PASSWORD}@mongo-tif.i1kbreo.mongodb.net/?retryWrites=true&w=majority`,
-    {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    }
-  )
+  .connect(process.env.MONGO_URI)
   .then(() => console.log("MongoDB connected"))
   .catch((err) => console.log(err));
 
-app.use(cookieParser());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(helmet());
+app.use(cookieParser(COOKIE_SECRET));
+app.use(express.json({ limit: "100kb" }));
+app.get("/healthz", (req, res) => res.json({ status: "ok" }));
+app.use("/v1/auth", rateLimit({ windowMs: 15 * 60 * 1000, limit: 50, standardHeaders: true, legacyHeaders: false }));
 app.use("/v1/auth", authRoutes);
 app.use("/v1/", ensureAuthenticated, communityRoutes);
 app.use("/v1/", ensureAuthenticated, memberRoutes);

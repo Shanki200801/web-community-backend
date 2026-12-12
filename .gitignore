@@ -1,9 +1,7 @@
-# BEGIN: /home/shashank/Projects/levitation/.gitignore
 .env
 .env.*
-# END: /home/shashank/Projects/levitation/.gitignore
-node_modeules
-# Elastic Beanstalk Files
+!.env.example
+node_modules
 .elasticbeanstalk/*
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
